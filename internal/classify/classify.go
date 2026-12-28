@@ -161,7 +161,7 @@ func bestLooseClass(c1OK bool, c1Score float64, c5OK bool, c5Score float64, c6OK
 		best, bestScore = Class5, c5Score
 	}
 	if c6OK && c6Score < bestScore {
-		best, bestScore = Class6, c6Score
+		best = Class6
 	}
 	if c5OK && c6OK && (!c1OK || (c5Score <= c1Score && c6Score <= c1Score)) {
 		return pickClass56(true, true, zoning)

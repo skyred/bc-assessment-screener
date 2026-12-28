@@ -18,16 +18,21 @@ func main() {
 	flag.StringVar(&args.CSVPath, "csv", "", "local property-tax-report CSV path")
 	flag.StringVar(&args.ParcelCSVPath, "parcel-csv", "", "local property-parcel-polygons CSV path")
 	flag.StringVar(&args.ExportCSV, "export-csv", "", "write flagged rows to a local CSV file")
+	flag.StringVar(&args.PlacesCache, "places-cache", "", "local Places enrichment cache file")
 	flag.IntVar(&args.ReportYear, "report-year", 0, "property-tax-report year")
 	flag.IntVar(&args.BatchSize, "batch-size", 0, "Google Sheets write batch size")
 	minSavings := flag.Float64("min-est-savings", -1, "minimum estimated Year-1 savings in dollars (0 disables)")
 	minAssessed := flag.Float64("min-assessed-value", -1, "minimum current assessed value in dollars (0 disables)")
+	placesLimit := flag.Int("places-limit", -1, "max live Google Places API calls (0 disables calls)")
 	flag.Parse()
 	if minSavings != nil && *minSavings >= 0 {
 		args.MinEstSavings = minSavings
 	}
 	if minAssessed != nil && *minAssessed >= 0 {
 		args.MinAssessedValue = minAssessed
+	}
+	if placesLimit != nil && *placesLimit >= 0 {
+		args.PlacesLimit = placesLimit
 	}
 
 	cfg, err := config.Load(args)

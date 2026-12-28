@@ -59,6 +59,11 @@ type Config struct {
 	GoogleRefreshToken          string
 	SheetsBaseURL               string
 	OAuthTokenURL               string
+	GooglePlacesAPIKey          string
+	PlacesLimit                 int
+	PlacesCacheFile             string
+	PlacesCacheTab              string
+	PlacesBaseURL               string
 }
 
 type millRates struct {
@@ -151,6 +156,11 @@ func Load(args Args) (*Config, error) {
 		GoogleRefreshToken:          os.Getenv("GOOGLE_REFRESH_TOKEN"),
 		SheetsBaseURL:               envString("SHEETS_BASE_URL", "https://sheets.googleapis.com"),
 		OAuthTokenURL:               envString("GOOGLE_OAUTH_TOKEN_URL", "https://oauth2.googleapis.com/token"),
+		GooglePlacesAPIKey:          strings.TrimSpace(os.Getenv("GOOGLE_PLACES_API_KEY")),
+		PlacesLimit:                 envInt("PLACES_LIMIT", 500),
+		PlacesCacheFile:             firstNonEmpty(args.PlacesCache, os.Getenv("PLACES_CACHE_FILE")),
+		PlacesCacheTab:              envString("PLACES_CACHE_TAB", "_places_cache"),
+		PlacesBaseURL:               envString("PLACES_BASE_URL", "https://places.googleapis.com"),
 	}
 
 	if args.BatchSize > 0 {
@@ -164,6 +174,12 @@ func Load(args Args) (*Config, error) {
 	}
 	if args.MinAssessedValue != nil {
 		cfg.MinAssessedValue = *args.MinAssessedValue
+	}
+	if args.PlacesLimit != nil {
+		cfg.PlacesLimit = *args.PlacesLimit
+	}
+	if cfg.PlacesLimit < 0 {
+		return nil, fmt.Errorf("PLACES_LIMIT must be >= 0")
 	}
 	if cfg.MinEstSavings < 0 {
 		return nil, fmt.Errorf("MIN_EST_SAVINGS must be >= 0")
@@ -234,6 +250,8 @@ type Args struct {
 	ExportCSV        string
 	MinEstSavings    *float64
 	MinAssessedValue *float64
+	PlacesLimit      *int
+	PlacesCache      string
 }
 
 func loadDotEnv(path string) error {

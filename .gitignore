@@ -12,4 +12,6 @@ token.json
 /screener
 *.csv
 !testdata/*.csv
+.places-cache.json
+.places-cache.json.tmp
 .DS_Store

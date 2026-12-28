@@ -53,6 +53,12 @@ func TestLoadFilterAndHistoryDefaults(t *testing.T) {
 	if !cfg.EnableHistory {
 		t.Fatal("history should be enabled by default")
 	}
+	if cfg.PlacesLimit != 500 {
+		t.Fatalf("PLACES_LIMIT default %d", cfg.PlacesLimit)
+	}
+	if cfg.GooglePlacesAPIKey != "" {
+		t.Fatalf("places key should default empty, got %q", cfg.GooglePlacesAPIKey)
+	}
 
 	cfg, err = Load(Args{DryRun: true, NoHistory: true})
 	if err != nil {

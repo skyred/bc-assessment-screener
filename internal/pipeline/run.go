@@ -10,6 +10,7 @@ import (
 	"github.com/skyred/bc-assessment-screener/internal/classify"
 	"github.com/skyred/bc-assessment-screener/internal/config"
 	"github.com/skyred/bc-assessment-screener/internal/opendata"
+	"github.com/skyred/bc-assessment-screener/internal/places"
 	"github.com/skyred/bc-assessment-screener/internal/screen"
 	"github.com/skyred/bc-assessment-screener/internal/sheets"
 	"github.com/skyred/bc-assessment-screener/internal/tax"
@@ -18,6 +19,7 @@ import (
 type Options struct {
 	HTTPClient       *http.Client
 	Sheets           *sheets.Client
+	Places           *places.Client
 	StopAfterBatches int
 	Out              io.Writer
 }
@@ -26,6 +28,7 @@ type Result struct {
 	Summary screen.Summary
 	Flagged []screen.Row
 	Write   sheets.WriteResult
+	Places  places.Stats
 }
 
 func Run(cfg *config.Config, opt Options) (Result, error) {
@@ -105,6 +108,26 @@ func Run(cfg *config.Config, opt Options) (Result, error) {
 	printSummary(out, cfg, summary)
 
 	result := Result{Summary: summary, Flagged: flagged}
+
+	var sheetsClient *sheets.Client
+	if !cfg.DryRun {
+		sheetsClient = opt.Sheets
+		if sheetsClient == nil {
+			tokens, err := tokenSource(cfg, opt.HTTPClient)
+			if err != nil {
+				return result, err
+			}
+			sheetsClient = sheets.NewClient(opt.HTTPClient, cfg.SheetsBaseURL, cfg.GoogleSheetID, tokens)
+		}
+	}
+
+	placesStats, err := enrichPlaces(cfg, flagged, sheetsClient, opt, out)
+	result.Places = placesStats
+	result.Flagged = flagged
+	if err != nil {
+		return result, err
+	}
+
 	if cfg.ExportCSV != "" {
 		if err := screen.WriteCSV(cfg.ExportCSV, flagged, cfg.EnableParcelJoin, cfg.EnableHistory, cfg.ReportYear); err != nil {
 			return result, err
@@ -115,14 +138,7 @@ func Run(cfg *config.Config, opt Options) (Result, error) {
 		return result, nil
 	}
 
-	client := opt.Sheets
-	if client == nil {
-		tokens, err := tokenSource(cfg, opt.HTTPClient)
-		if err != nil {
-			return result, err
-		}
-		client = sheets.NewClient(opt.HTTPClient, cfg.SheetsBaseURL, cfg.GoogleSheetID, tokens)
-	}
+	client := sheetsClient
 
 	write, err := sheets.WriteFlagged(client, flagged, sheets.WriteOptions{
 		ResultsTab:       cfg.ResultsTab,
@@ -140,6 +156,25 @@ func Run(cfg *config.Config, opt Options) (Result, error) {
 	}
 	fmt.Fprintln(out, sheets.FormatWriteResult(write))
 	return result, nil
+}
+
+func enrichPlaces(cfg *config.Config, flagged []screen.Row, sheetsClient *sheets.Client, opt Options, out io.Writer) (places.Stats, error) {
+	var cacheSheets *sheets.Client
+	if !cfg.DryRun {
+		cacheSheets = sheetsClient
+	}
+	cache := places.NewCache(cfg.PlacesCacheFile, cacheSheets, cfg.PlacesCacheTab, 10)
+	client := opt.Places
+	if strings.TrimSpace(cfg.GooglePlacesAPIKey) != "" && client == nil {
+		client = places.NewClient(opt.HTTPClient, cfg.PlacesBaseURL, cfg.GooglePlacesAPIKey)
+	}
+	return places.Enrich(flagged, places.EnrichOptions{
+		APIKey: cfg.GooglePlacesAPIKey,
+		Limit:  cfg.PlacesLimit,
+		Client: client,
+		Cache:  cache,
+		Out:    out,
+	})
 }
 
 func attachHistory(cfg *config.Config, flagged []screen.Row) (int, int, error) {
