@@ -15,6 +15,8 @@ type WriteOptions struct {
 	BatchSize        int
 	FullRerun        bool
 	ParcelJoin       bool
+	History          bool
+	ReportYear       int
 	StopAfterBatches int
 }
 
@@ -66,7 +68,7 @@ func WriteFlagged(client *Client, rows []screen.Row, opt WriteOptions) (WriteRes
 	if err != nil {
 		return WriteResult{}, err
 	}
-	header := screen.Header(opt.ParcelJoin)
+	header := screen.Header(opt.ParcelJoin, opt.History, opt.ReportYear)
 	if len(existing) == 0 {
 		if err := client.WriteValues(opt.ResultsTab, "A1", [][]string{header}); err != nil {
 			return WriteResult{}, err
@@ -126,7 +128,7 @@ func WriteFlagged(client *Client, rows []screen.Row, opt WriteOptions) (WriteRes
 		batch := pending[i:end]
 		values := make([][]string, 0, len(batch))
 		for _, row := range batch {
-			values = append(values, row.Values(opt.ParcelJoin))
+			values = append(values, row.Values(opt.ParcelJoin, opt.History))
 		}
 		if err := client.AppendValues(opt.ResultsTab, values); err != nil {
 			return result, err

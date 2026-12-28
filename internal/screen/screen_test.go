@@ -94,5 +94,8 @@ func testScreenParams() Params {
 		EquityGapThresholdPct:    25,
 		MinPeerGroupSize:         3,
 		HighValueClass1Threshold: 4_000_000,
+		Filters: FilterParams{
+			NewConstructionMode: NewConstructionOff,
+		},
 	}
 }

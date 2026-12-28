@@ -34,6 +34,44 @@ func TestDotEnvDoesNotOverrideRealEnv(t *testing.T) {
 	}
 }
 
+func TestLoadFilterAndHistoryDefaults(t *testing.T) {
+	t.Setenv("DRY_RUN", "true")
+	t.Setenv("REPORT_YEAR", "2026")
+	cfg, err := Load(Args{DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MinEstSavings != 500 {
+		t.Fatalf("MIN_EST_SAVINGS default %v", cfg.MinEstSavings)
+	}
+	if cfg.MinAssessedValue != 50_000 {
+		t.Fatalf("MIN_ASSESSED_VALUE default %v", cfg.MinAssessedValue)
+	}
+	if cfg.NewConstructionFilter != "exclude" {
+		t.Fatalf("new construction default %q", cfg.NewConstructionFilter)
+	}
+	if !cfg.EnableHistory {
+		t.Fatal("history should be enabled by default")
+	}
+
+	cfg, err = Load(Args{DryRun: true, NoHistory: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.EnableHistory {
+		t.Fatal("--no-history should disable history")
+	}
+
+	zero := 0.0
+	cfg, err = Load(Args{DryRun: true, MinEstSavings: &zero, MinAssessedValue: &zero})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MinEstSavings != 0 || cfg.MinAssessedValue != 0 {
+		t.Fatalf("cli floors should override defaults: %+v", cfg)
+	}
+}
+
 func TestValidateRequiresSheetsConfig(t *testing.T) {
 	cfg := &Config{ReportYear: 2026, DryRun: false}
 	if err := cfg.Validate(); err == nil {
