@@ -1,0 +1,3 @@
+pid;legal_type;folio;land_coordinate;zoning_district;zoning_classification;lot;plan;block;district_lot;from_civic_number;to_civic_number;street_name;property_postal_code;narrative_legal_line1;narrative_legal_line2;narrative_legal_line3;narrative_legal_line4;narrative_legal_line5;current_land_value;current_improvement_value;tax_assessment_year;previous_land_value;previous_improvement_value;year_built;big_improvement_year;tax_levy;neighbourhood_code;report_year;note
+YOY-OUT;STRATA;100000000010;10000010;C-2;Commercial;10;VAP10;;10;1000;;OUTLIER ST;V5L 1A1;;;;;;500000;500000;2025;480000;480000;1988;1988;12000.00;010;2025;
+C6-COM;LAND;100000000004;10000004;C-2;Commercial;4;VAP4;;4;400;;COMMERCIAL DR;V5L 3A3;;;;;;900000;100000;2025;880000;90000;1975;1975;12467.20;002;2025;

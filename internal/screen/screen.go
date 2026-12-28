@@ -23,6 +23,8 @@ type Params struct {
 	MinPeerGroupSize         int
 	HighValueClass1Threshold float64
 	ParcelJoin               bool
+	History                  bool
+	Filters                  FilterParams
 	RunTimestamp             time.Time
 }
 
@@ -55,15 +57,37 @@ type Row struct {
 	FlagReasons                 string
 	TaxLevy                     float64
 	RunTimestamp                string
+	Val2024                     float64
+	Val2025                     float64
+	Val2026                     float64
+	HasVal2024                  bool
+	HasVal2025                  bool
+	Change3YrPct                float64
+	HasChange3Yr                bool
+	Imp2024                     float64
+	Imp2025                     float64
+	HasImp2024                  bool
+	HasImp2025                  bool
+	Tax2024                     float64
+	Tax2025                     float64
+	HasTax2024                  bool
+	HasTax2025                  bool
 }
 
 type Summary struct {
-	Properties   int
-	ClassCounts  map[string]int
-	TargetCount  int
-	FlaggedCount int
-	ParcelJoin   bool
-	Sample       []Row
+	Properties               int
+	ClassCounts              map[string]int
+	TargetCount              int
+	FlaggedBeforeFilters     int
+	ExcludedNewConstruction  int
+	ExcludedMinAssessedValue int
+	ExcludedMinEstSavings    int
+	FlaggedCount             int
+	ParcelJoin               bool
+	History                  bool
+	HistoryMatched2024       int
+	HistoryMatched2025       int
+	Sample                   []Row
 }
 
 func Screen(props []opendata.Property, parcels opendata.ParcelAreas, p Params) ([]Row, Summary) {
@@ -130,6 +154,10 @@ func Screen(props []opendata.Property, parcels opendata.ParcelAreas, p Params) (
 
 	var flagged []Row
 	targetCount := 0
+	flaggedBefore := 0
+	excludedNewConstruction := 0
+	excludedMinAssessed := 0
+	excludedMinSavings := 0
 	for _, s := range items {
 		target := classify.IsTarget(s.inf.Class, s.prop.ZoningClassification, s.prop.ZoningDistrict, s.prop.CurrentTotal(), p.HighValueClass1Threshold)
 		if target {
@@ -176,6 +204,24 @@ func Screen(props []opendata.Property, parcels opendata.ParcelAreas, p Params) (
 		reduced := s.prop.CurrentTotal() - over
 		savings := tax.Year1Savings(s.prop.CurrentTotal(), reduced, mill, class1, p.SavingsAST)
 
+		flaggedBefore++
+		mode := p.Filters.mode()
+		if mode != NewConstructionOff && IsNewConstruction(s.prop, p.Filters) {
+			if mode == NewConstructionExclude {
+				excludedNewConstruction++
+				continue
+			}
+			reasons = append(reasons, "new_construction")
+		}
+		if p.Filters.MinAssessedValue > 0 && s.prop.CurrentTotal() < p.Filters.MinAssessedValue {
+			excludedMinAssessed++
+			continue
+		}
+		if p.Filters.MinEstSavings > 0 && savings < p.Filters.MinEstSavings {
+			excludedMinSavings++
+			continue
+		}
+
 		row := Row{
 			Key:                         s.prop.Key(),
 			InferredClass:               s.inf.Class,
@@ -221,16 +267,21 @@ func Screen(props []opendata.Property, parcels opendata.ParcelAreas, p Params) (
 		sampleN = len(flagged)
 	}
 	return flagged, Summary{
-		Properties:   len(props),
-		ClassCounts:  classCounts,
-		TargetCount:  targetCount,
-		FlaggedCount: len(flagged),
-		ParcelJoin:   p.ParcelJoin,
-		Sample:       append([]Row(nil), flagged[:sampleN]...),
+		Properties:               len(props),
+		ClassCounts:              classCounts,
+		TargetCount:              targetCount,
+		FlaggedBeforeFilters:     flaggedBefore,
+		ExcludedNewConstruction:  excludedNewConstruction,
+		ExcludedMinAssessedValue: excludedMinAssessed,
+		ExcludedMinEstSavings:    excludedMinSavings,
+		FlaggedCount:             len(flagged),
+		ParcelJoin:               p.ParcelJoin,
+		History:                  p.History,
+		Sample:                   append([]Row(nil), flagged[:sampleN]...),
 	}
 }
 
-func Header(parcelJoin bool) []string {
+func Header(parcelJoin, history bool, reportYear int) []string {
 	h := []string{
 		"inferred_class",
 		"effective_mill_rate",
@@ -266,10 +317,26 @@ func Header(parcelJoin bool) []string {
 		"tax_levy",
 		"run_timestamp",
 	)
+	if history {
+		y := reportYear
+		if y <= 0 {
+			y = 2026
+		}
+		h = append(h,
+			fmt.Sprintf("val_%d", y-2),
+			fmt.Sprintf("val_%d", y-1),
+			fmt.Sprintf("val_%d", y),
+			"3yr_change_pct",
+			fmt.Sprintf("imp_%d", y-2),
+			fmt.Sprintf("imp_%d", y-1),
+			fmt.Sprintf("tax_%d", y-2),
+			fmt.Sprintf("tax_%d", y-1),
+		)
+	}
 	return h
 }
 
-func (r Row) Values(parcelJoin bool) []string {
+func (r Row) Values(parcelJoin, history bool) []string {
 	vals := []string{
 		r.InferredClass,
 		formatFloat(r.EffectiveMillRate, 5),
@@ -305,7 +372,26 @@ func (r Row) Values(parcelJoin bool) []string {
 		formatFloat(r.TaxLevy, 2),
 		r.RunTimestamp,
 	)
+	if history {
+		vals = append(vals,
+			formatOptionalFloat(r.Val2024, r.HasVal2024, 2),
+			formatOptionalFloat(r.Val2025, r.HasVal2025, 2),
+			formatFloat(r.Val2026, 2),
+			formatOptionalFloat(r.Change3YrPct, r.HasChange3Yr, 4),
+			formatOptionalFloat(r.Imp2024, r.HasImp2024, 2),
+			formatOptionalFloat(r.Imp2025, r.HasImp2025, 2),
+			formatOptionalFloat(r.Tax2024, r.HasTax2024, 2),
+			formatOptionalFloat(r.Tax2025, r.HasTax2025, 2),
+		)
+	}
 	return vals
+}
+
+func formatOptionalFloat(v float64, ok bool, decimals int) string {
+	if !ok {
+		return ""
+	}
+	return formatFloat(v, decimals)
 }
 
 func peerKey(neighbourhood, class string) string {
