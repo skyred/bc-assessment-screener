@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+*.json
+!testdata/*.json
+credentials*.json
+service-account*.json
+*-credentials.json
+token.json
+/bin/
+/dist/
+/screener
+*.csv
+!testdata/*.csv
+.DS_Store
