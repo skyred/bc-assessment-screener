@@ -158,7 +158,7 @@ func TestPlacesLimitCapsLiveCallsAndCacheHitsAreFree(t *testing.T) {
 	if rows[2].BusinessName != "" || rows[3].BusinessName != "" {
 		t.Fatalf("rows beyond limit should stay blank: %+v", rows)
 	}
-	if !strings.Contains(buf.String(), "places cache hits: 1") || !strings.Contains(buf.String(), "places live API calls: 1") {
+	if !strings.Contains(buf.String(), "enrichment cache hits: 1") || !strings.Contains(buf.String(), "places live API calls: 1") {
 		t.Fatalf("missing summary: %s", buf.String())
 	}
 }

@@ -76,6 +76,7 @@ type Row struct {
 	BusinessType                string
 	Phone                       string
 	Website                     string
+	Source                      string
 }
 
 type Summary struct {
@@ -337,7 +338,7 @@ func Header(parcelJoin, history bool, reportYear int) []string {
 			fmt.Sprintf("tax_%d", y-1),
 		)
 	}
-	h = append(h, "Business Name", "Business Type", "Phone", "Website")
+	h = append(h, "Business Name", "Business Type", "Phone", "Website", "Source")
 	return h
 }
 
@@ -389,7 +390,7 @@ func (r Row) Values(parcelJoin, history bool) []string {
 			formatOptionalFloat(r.Tax2025, r.HasTax2025, 2),
 		)
 	}
-	vals = append(vals, r.BusinessName, r.BusinessType, r.Phone, r.Website)
+	vals = append(vals, r.BusinessName, r.BusinessType, r.Phone, r.Website, r.Source)
 	return vals
 }
 

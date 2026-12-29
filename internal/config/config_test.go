@@ -59,6 +59,12 @@ func TestLoadFilterAndHistoryDefaults(t *testing.T) {
 	if cfg.GooglePlacesAPIKey != "" {
 		t.Fatalf("places key should default empty, got %q", cfg.GooglePlacesAPIKey)
 	}
+	if !cfg.EnableOSM {
+		t.Fatal("OSM enrichment should be enabled by default")
+	}
+	if cfg.OSMLimit != 50 {
+		t.Fatalf("OSM_LIMIT default %d", cfg.OSMLimit)
+	}
 
 	cfg, err = Load(Args{DryRun: true, NoHistory: true})
 	if err != nil {
@@ -66,6 +72,14 @@ func TestLoadFilterAndHistoryDefaults(t *testing.T) {
 	}
 	if cfg.EnableHistory {
 		t.Fatal("--no-history should disable history")
+	}
+
+	cfg, err = Load(Args{DryRun: true, NoOSM: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.EnableOSM {
+		t.Fatal("--no-osm should disable OSM enrichment")
 	}
 
 	zero := 0.0
