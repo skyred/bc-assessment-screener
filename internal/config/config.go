@@ -64,6 +64,12 @@ type Config struct {
 	PlacesCacheFile             string
 	PlacesCacheTab              string
 	PlacesBaseURL               string
+	EnableOSM                   bool
+	OSMLimit                    int
+	OSMUserAgent                string
+	OSMContactEmail             string
+	NominatimURL                string
+	OverpassURL                 string
 }
 
 type millRates struct {
@@ -161,6 +167,12 @@ func Load(args Args) (*Config, error) {
 		PlacesCacheFile:             firstNonEmpty(args.PlacesCache, os.Getenv("PLACES_CACHE_FILE")),
 		PlacesCacheTab:              envString("PLACES_CACHE_TAB", "_places_cache"),
 		PlacesBaseURL:               envString("PLACES_BASE_URL", "https://places.googleapis.com"),
+		EnableOSM:                   !args.NoOSM && envBool("ENABLE_OSM", true),
+		OSMLimit:                    envInt("OSM_LIMIT", 50),
+		OSMUserAgent:                strings.TrimSpace(os.Getenv("OSM_USER_AGENT")),
+		OSMContactEmail:             strings.TrimSpace(os.Getenv("OSM_CONTACT_EMAIL")),
+		NominatimURL:                envString("NOMINATIM_URL", "https://nominatim.openstreetmap.org"),
+		OverpassURL:                 envString("OVERPASS_URL", "https://overpass-api.de/api/interpreter"),
 	}
 
 	if args.BatchSize > 0 {
@@ -180,6 +192,12 @@ func Load(args Args) (*Config, error) {
 	}
 	if cfg.PlacesLimit < 0 {
 		return nil, fmt.Errorf("PLACES_LIMIT must be >= 0")
+	}
+	if args.OSMLimit != nil {
+		cfg.OSMLimit = *args.OSMLimit
+	}
+	if cfg.OSMLimit < 0 {
+		return nil, fmt.Errorf("OSM_LIMIT must be >= 0")
 	}
 	if cfg.MinEstSavings < 0 {
 		return nil, fmt.Errorf("MIN_EST_SAVINGS must be >= 0")
@@ -252,6 +270,8 @@ type Args struct {
 	MinAssessedValue *float64
 	PlacesLimit      *int
 	PlacesCache      string
+	NoOSM            bool
+	OSMLimit         *int
 }
 
 func loadDotEnv(path string) error {

@@ -32,6 +32,7 @@ type Result struct {
 	BusinessType string
 	Phone        string
 	Website      string
+	Source       string
 	Matched      bool
 }
 
@@ -168,6 +169,9 @@ func (c *Client) doSearch(body []byte) (Result, int, time.Duration, error) {
 		Website:      strings.TrimSpace(p.WebsiteURI),
 	}
 	out.Matched = out.BusinessName != "" || out.BusinessType != "" || out.Phone != "" || out.Website != ""
+	if out.Matched {
+		out.Source = SourceGoogle
+	}
 	return out, resp.StatusCode, retryAfter, nil
 }
 

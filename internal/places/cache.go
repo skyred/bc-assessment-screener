@@ -15,9 +15,11 @@ const (
 	StatusMatched = "matched"
 	StatusEmpty   = "empty"
 	DefaultTab    = "_places_cache"
+	SourceGoogle  = "google"
+	SourceOSM     = "osm"
 )
 
-var cacheHeader = []string{"pid", "business_name", "business_type", "phone", "website", "status", "queried_at", "query"}
+var cacheHeader = []string{"pid", "business_name", "business_type", "phone", "website", "status", "queried_at", "query", "source"}
 
 type Entry struct {
 	PID          string `json:"pid"`
@@ -28,6 +30,7 @@ type Entry struct {
 	Status       string `json:"status"`
 	QueriedAt    string `json:"queried_at"`
 	Query        string `json:"query"`
+	Source       string `json:"source"`
 }
 
 type cacheFile struct {
@@ -245,9 +248,10 @@ func entryFromRow(rec []string) Entry {
 		Status:       get(5),
 		QueriedAt:    get(6),
 		Query:        get(7),
+		Source:       get(8),
 	}
 }
 
 func entryRow(e Entry) []string {
-	return []string{e.PID, e.BusinessName, e.BusinessType, e.Phone, e.Website, e.Status, e.QueriedAt, e.Query}
+	return []string{e.PID, e.BusinessName, e.BusinessType, e.Phone, e.Website, e.Status, e.QueriedAt, e.Query, e.Source}
 }

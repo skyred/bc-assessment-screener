@@ -10,6 +10,7 @@ import (
 	"github.com/skyred/bc-assessment-screener/internal/classify"
 	"github.com/skyred/bc-assessment-screener/internal/config"
 	"github.com/skyred/bc-assessment-screener/internal/opendata"
+	"github.com/skyred/bc-assessment-screener/internal/osm"
 	"github.com/skyred/bc-assessment-screener/internal/places"
 	"github.com/skyred/bc-assessment-screener/internal/screen"
 	"github.com/skyred/bc-assessment-screener/internal/sheets"
@@ -20,6 +21,7 @@ type Options struct {
 	HTTPClient       *http.Client
 	Sheets           *sheets.Client
 	Places           *places.Client
+	OSM              *osm.Client
 	StopAfterBatches int
 	Out              io.Writer
 }
@@ -168,12 +170,23 @@ func enrichPlaces(cfg *config.Config, flagged []screen.Row, sheetsClient *sheets
 	if strings.TrimSpace(cfg.GooglePlacesAPIKey) != "" && client == nil {
 		client = places.NewClient(opt.HTTPClient, cfg.PlacesBaseURL, cfg.GooglePlacesAPIKey)
 	}
+	osmClient := opt.OSM
+	if cfg.EnableOSM && osmClient == nil {
+		ua := cfg.OSMUserAgent
+		if ua == "" {
+			ua = osm.DefaultUserAgent(cfg.OSMContactEmail)
+		}
+		osmClient = osm.NewClient(opt.HTTPClient, cfg.NominatimURL, cfg.OverpassURL, ua)
+	}
 	return places.Enrich(flagged, places.EnrichOptions{
-		APIKey: cfg.GooglePlacesAPIKey,
-		Limit:  cfg.PlacesLimit,
-		Client: client,
-		Cache:  cache,
-		Out:    out,
+		APIKey:    cfg.GooglePlacesAPIKey,
+		Limit:     cfg.PlacesLimit,
+		Client:    client,
+		Cache:     cache,
+		Out:       out,
+		EnableOSM: cfg.EnableOSM,
+		OSMLimit:  cfg.OSMLimit,
+		OSM:       osmClient,
 	})
 }
 

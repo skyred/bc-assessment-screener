@@ -28,7 +28,7 @@ func TestDryRunWithoutPlacesKeyLeavesColumnsBlank(t *testing.T) {
 	if res.Places.APICalls != 0 || res.Places.Enabled {
 		t.Fatalf("places should be skipped: %+v", res.Places)
 	}
-	if !strings.Contains(buf.String(), "GOOGLE_PLACES_API_KEY unset") {
+	if !strings.Contains(buf.String(), "OSM disabled") {
 		t.Fatalf("missing skip log: %s", buf.String())
 	}
 	header := res.Flagged
@@ -131,7 +131,7 @@ func TestPlacesSheetsCacheSurvivesFullRerun(t *testing.T) {
 		t.Fatal("missing results header")
 	}
 	header := strings.Join(results[0], ",")
-	for _, col := range []string{"Business Name", "Business Type", "Phone", "Website"} {
+	for _, col := range []string{"Business Name", "Business Type", "Phone", "Website", "Source"} {
 		if !strings.Contains(header, col) {
 			t.Fatalf("missing column %s in %v", col, results[0])
 		}

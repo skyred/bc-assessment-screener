@@ -19,7 +19,7 @@ Share the spreadsheet with the service-account email (Editor). Optional: `REPORT
 
 Filters (defaults): `NEW_CONSTRUCTION_FILTER=exclude` (`tag` keeps and labels rows, `off` disables), `MIN_EST_SAVINGS=500`, `MIN_ASSESSED_VALUE=50000` (`0` disables either floor). History join is on by default (`ENABLE_HISTORY=true`).
 
-Optional Places enrichment: set `GOOGLE_PLACES_API_KEY` to look up flagged Class 5, Class 6, and split-class rows with Places API (New) Text Search. Unset or empty skips enrichment and leaves `Business Name`, `Business Type`, `Phone`, and `Website` blank. `PLACES_LIMIT` / `--places-limit` defaults to `500` live calls (`0` disables calls); cache hits are free. Results cache by PID in Google Sheets `_places_cache` (kept across `--full-rerun`) and optionally in `PLACES_CACHE_FILE` / `--places-cache` (for example `.places-cache.json`) so dry-run CSV exports can resume without Sheets.
+Business enrichment fills `Business Name`, `Business Type`, `Phone`, `Website`, and `Source` for flagged Class 5, Class 6, and split-class rows, highest Year-1 savings first. OpenStreetMap is the default no-key path (`ENABLE_OSM=true`): Nominatim geocodes the Vancouver address, then Overpass picks a nearby named `shop`/`office`/`amenity`/`craft` POI. Set `GOOGLE_PLACES_API_KEY` to try Places API (New) first and fall back to OSM on a miss. `OSM_LIMIT` / `--osm-limit` defaults to `50` live OSM lookups and `PLACES_LIMIT` / `--places-limit` defaults to `500` live Google calls (`0` disables either); cache hits are free. Disable OSM with `ENABLE_OSM=false` or `--no-osm`. Identify OSM traffic with `OSM_USER_AGENT` or `OSM_CONTACT_EMAIL`; override endpoints with `NOMINATIM_URL` / `OVERPASS_URL`. Results cache by PID in Google Sheets `_places_cache` (kept across `--full-rerun`) and optionally in `PLACES_CACHE_FILE` / `--places-cache` (for example `.places-cache.json`) so dry-run CSV exports can resume without Sheets. Public Nominatim allows at most 1 request/second; keep live limits modest and reuse the PID cache.
 
 ## Run
 
@@ -35,8 +35,9 @@ go run ./cmd/screener --dry-run
 go run ./cmd/screener --with-parcels
 go run ./cmd/screener --no-history
 go run ./cmd/screener --dry-run --export-csv /tmp/flagged-2026.csv
-go run ./cmd/screener --dry-run --csv ./testdata/property-tax-report-sample.csv --no-history
+go run ./cmd/screener --dry-run --csv ./testdata/property-tax-report-sample.csv --no-history --no-osm
+go run ./cmd/screener --dry-run --osm-limit 20 --export-csv /tmp/flagged-osm.csv --places-cache .places-cache.json
 go run ./cmd/screener --dry-run --export-csv /tmp/flagged-2026-places.csv --places-cache .places-cache.json --places-limit 500
 ```
 
-`--full-rerun` / `FULL_RERUN=true` clears results and checkpoint, then screens from the start. `--dry-run` prints summary stats and sample rows and does not touch Google Sheets. `--with-parcels` / `ENABLE_PARCEL_JOIN=true` joins parcel polygons for lot sq ft and `$/lot sq ft` equity gaps. `--export-csv` writes the Flagged Properties header and rows locally during dry-run or Sheets runs. `--no-history` / `ENABLE_HISTORY=false` skips the 2024–2025 PID join. `--places-limit` caps live Places lookups; `--places-cache` resumes enrichment from a local PID cache.
+`--full-rerun` / `FULL_RERUN=true` clears results and checkpoint, then screens from the start. `--dry-run` prints summary stats and sample rows and does not touch Google Sheets. `--with-parcels` / `ENABLE_PARCEL_JOIN=true` joins parcel polygons for lot sq ft and `$/lot sq ft` equity gaps. `--export-csv` writes the Flagged Properties header and rows locally during dry-run or Sheets runs. `--no-history` / `ENABLE_HISTORY=false` skips the 2024–2025 PID join. `--osm-limit` caps live OSM lookups; `--places-limit` caps live Places lookups; `--places-cache` resumes enrichment from a local PID cache. `--no-osm` skips OpenStreetMap enrichment.
